@@ -199,7 +199,7 @@
     <strictbind>0</strictbind>
     <dnssec>0</dnssec>
     <regdhcpdomain/>
-    <interface>lan</interface>
+    <interface>lan,opt1,opt3,opt4,opt5,opt6,opt7</interface>
     <port>53053</port>
     <dns_forward_max/>
     <cache_size/>
@@ -511,6 +511,58 @@
       <descr>Allow ADMIN - DMZ (br-dmz)</descr>
     </rule>
     <rule>
+      <type>pass</type>
+      <interface>opt6</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>udp</protocol>
+      <source>
+        <network>opt6</network>
+      </source>
+      <destination>
+        <network>(self)</network>
+        <port>53</port>
+      </destination>
+      <descr>Allow SWARM - DNS to firewall</descr>
+    </rule>
+    <rule>
+      <type>block</type>
+      <interface>opt6</interface>
+      <ipprotocol>inet</ipprotocol>
+      <source>
+        <network>opt6</network>
+      </source>
+      <destination>
+        <network>private_networks</network>
+      </destination>
+      <descr>Block SWARM - private_networks</descr>
+    </rule>
+    <rule>
+      <type>pass</type>
+      <interface>opt6</interface>
+      <ipprotocol>inet</ipprotocol>
+      <source>
+        <network>opt6</network>
+      </source>
+      <destination>
+        <any>1</any>
+      </destination>
+      <descr>Allow SWARM to WAN</descr>
+    </rule>
+    <rule>
+      <type>pass</type>
+      <interface>opt4</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>udp</protocol>
+      <source>
+        <network>opt4</network>
+      </source>
+      <destination>
+        <network>(self)</network>
+        <port>53</port>
+      </destination>
+      <descr>Allow HARBOR - DNS to firewall</descr>
+    </rule>
+    <rule>
       <type>block</type>
       <interface>opt4</interface>
       <ipprotocol>inet</ipprotocol>
@@ -533,6 +585,20 @@
         <any>1</any>
       </destination>
       <descr>Allow HARBOR to WAN</descr>
+    </rule>
+    <rule>
+      <type>pass</type>
+      <interface>opt5</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>udp</protocol>
+      <source>
+        <network>opt5</network>
+      </source>
+      <destination>
+        <network>(self)</network>
+        <port>53</port>
+      </destination>
+      <descr>Allow CEPH - DNS to firewall</descr>
     </rule>
     <rule>
       <type>block</type>
@@ -559,6 +625,20 @@
       <descr>Allow CEPH to WAN</descr>
     </rule>
     <rule>
+      <type>pass</type>
+      <interface>opt1</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>udp</protocol>
+      <source>
+        <network>opt1</network>
+      </source>
+      <destination>
+        <network>(self)</network>
+        <port>53</port>
+      </destination>
+      <descr>Allow USER - DNS to firewall</descr>
+    </rule>
+    <rule>
       <type>block</type>
       <interface>opt1</interface>
       <ipprotocol>inet</ipprotocol>
@@ -581,6 +661,20 @@
         <any>1</any>
       </destination>
       <descr>Allow USER (br-user) to WAN</descr>
+    </rule>
+    <rule>
+      <type>pass</type>
+      <interface>lan</interface>
+      <ipprotocol>inet</ipprotocol>
+      <protocol>udp</protocol>
+      <source>
+        <network>lan</network>
+      </source>
+      <destination>
+        <network>(self)</network>
+        <port>53</port>
+      </destination>
+      <descr>Allow ADMIN - DNS to firewall</descr>
     </rule>
     <rule>
       <type>block</type>

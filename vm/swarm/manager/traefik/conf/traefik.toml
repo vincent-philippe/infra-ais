@@ -139,3 +139,13 @@
 
 [providers.file]
   filename = "/etc/traefik/tls.yml"
+
+################################################################
+# Let's Encrypt (ACME) - HTTP-01 challenge
+################################################################
+
+[certificatesResolvers.letsencrypt.acme]
+  email = "vincent.philippe18@gmail.com"
+  storage = "/etc/traefik/acme/acme.json"
+  [certificatesResolvers.letsencrypt.acme.httpChallenge]
+    entryPoint = "web"

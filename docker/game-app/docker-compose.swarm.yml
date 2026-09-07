@@ -33,6 +33,9 @@ services:
       labels:
         - "traefik.enable=true"
         - "traefik.http.routers.gameapp.rule=Host(`${HOST}`)"
+        - "traefik.http.routers.gameapp.entrypoints=websecure"
+        - "traefik.http.routers.gameapp.tls=true"
+        - "traefik.http.routers.gameapp.tls.certresolver=letsencrypt"
         - "traefik.http.services.gameapp.loadbalancer.server.port=3000"
         - "traefik.http.services.gameapp.loadbalancer.healthcheck.path=/api/counter"
         - "traefik.http.services.gameapp.loadbalancer.healthcheck.interval=10s"

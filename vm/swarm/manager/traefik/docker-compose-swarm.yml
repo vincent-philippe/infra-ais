@@ -47,6 +47,7 @@ services:
       - /etc/traefik/tls.yml:/etc/traefik/tls.yml:ro
       - /etc/traefik/conf/traefik.toml:/etc/traefik/traefik.toml:ro
       - /etc/traefik/certs:/etc/traefik/certs:ro
+      - traefik-acme:/etc/traefik/acme
     networks:
       - socket-proxy-network
       - traefik
@@ -83,6 +84,10 @@ networks:
   # attachable) et référencé en `external`, sinon Swarm le préfixerait du nom
   # du stack (`traefik_traefik`) et gameapp ne pourrait pas le rejoindre.
   traefik:
+    external: true
+
+volumes:
+  traefik-acme:
     external: true
 
 secrets:

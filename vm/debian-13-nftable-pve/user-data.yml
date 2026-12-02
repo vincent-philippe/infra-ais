@@ -1,0 +1,25 @@
+#cloud-config
+users:
+  - name: admin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: sudo
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ${AUTHORIZED_KEY}
+chpasswd:
+  expire: false
+  users:
+    - name: admin
+      password: ${CONSOLE_ADMIN_PASSWORD}
+      type: hash
+package_update: true
+packages:
+  - nftables
+write_files:
+  - path: /etc/nftables.conf
+    permissions: '0644'
+    encoding: b64
+    owner: root:root
+    content: |
+      ${FW_ITOT01_NFTABLE_CONF}

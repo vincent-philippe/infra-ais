@@ -1,0 +1,58 @@
+#cloud-config
+hostname: runner01
+fqdn: runner01.lactofarm.local
+users:
+  - name: admin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: sudo
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ${AUTHORIZED_KEY}
+chpasswd:
+  expire: false
+  users:
+    - name: admin
+      password: ${CONSOLE_ADMIN_PASSWORD}
+      type: hash
+package_update: true
+packages:
+  - nftables
+  - chrony
+  - ansible
+  - gitleaks
+  - git
+  - curl
+  - gpg
+  - qemu-guest-agent
+write_files:
+  - path: /etc/nftables.conf
+    permissions: '0644'
+    encoding: b64
+    content: ${RUNNER_NFTABLE_CONF}
+    defer: true
+  - path: /etc/chrony/chrony.conf
+    permissions: '0644'
+    defer: true
+    content: |
+      server 10.10.10.10 iburst
+      server 10.10.12.11 iburst
+      driftfile /var/lib/chrony/chrony.drift
+      makestep 1.0 3
+      rtcsync
+  - path: /etc/ssh/sshd_config.d/90-lactofarm.conf
+    permissions: '0644'
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+runcmd:
+  - curl -fsSL https://packages.gitlab.com/runner/gitlab-runner/gpgkey | gpg --dearmor -o /usr/share/keyrings/gitlab-runner.gpg
+  - echo "deb [signed-by=/usr/share/keyrings/gitlab-runner.gpg] https://packages.gitlab.com/runner/gitlab-runner/debian/ trixie main" > /etc/apt/sources.list.d/gitlab-runner.list
+  - apt-get update
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y gitlab-runner
+  - gitlab-runner register --non-interactive --url https://gitlab.com --token '${RUNNER_GITLAB_TOKEN}' --executor shell --description runner01
+  - install -d -m 700 -o gitlab-runner -g gitlab-runner /home/gitlab-runner/.ssh
+  - sudo -u gitlab-runner ssh-keygen -t ed25519 -N '' -C 'runner01-pipeline' -f /home/gitlab-runner/.ssh/id_ed25519
+  - systemctl restart chrony ssh
+  - nft -c -f /etc/nftables.conf
+  - systemctl enable --now nftables qemu-guest-agent

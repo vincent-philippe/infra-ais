@@ -1,0 +1,78 @@
+#cloud-config
+hostname: bastion01
+fqdn: bastion01.lactofarm.local
+users:
+  - name: admin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    groups: sudo
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - ${AUTHORIZED_KEY}
+chpasswd:
+  expire: false
+  users:
+    - name: admin
+      password: ${CONSOLE_ADMIN_PASSWORD}
+      type: hash
+disk_setup:
+  /dev/sdb:
+    table_type: gpt
+    layout: true
+    overwrite: false
+fs_setup:
+  - label: recordings
+    filesystem: ext4
+    device: /dev/sdb
+    partition: auto
+mounts:
+  - [LABEL=recordings, /srv/guacamole/recordings, ext4, "defaults,nofail", "0", "2"]
+package_update: true
+packages:
+  - docker.io
+  - docker-compose
+  - chrony
+  - openssl
+  - qemu-guest-agent
+write_files:
+  - path: /srv/guacamole/docker-compose.yml
+    permissions: '0644'
+    encoding: b64
+    content: ${BASTION_COMPOSE}
+    defer: true
+  - path: /srv/guacamole/.env
+    permissions: '0600'
+    encoding: b64
+    content: ${BASTION_ENV}
+    defer: true
+  - path: /srv/guacamole/nginx/default.conf
+    permissions: '0644'
+    encoding: b64
+    content: ${BASTION_NGINX}
+    defer: true
+  - path: /srv/guacamole/certs/lactofarm-ca.pem
+    permissions: '0644'
+    encoding: b64
+    content: ${BASTION_CA}
+    defer: true
+  - path: /etc/chrony/chrony.conf
+    permissions: '0644'
+    defer: true
+    content: |
+      server 10.10.10.10 iburst
+      server 10.10.12.11 iburst
+      driftfile /var/lib/chrony/chrony.drift
+      makestep 1.0 3
+      rtcsync
+runcmd:
+  - systemctl disable --now ssh.service ssh.socket
+  - systemctl restart chrony
+  - systemctl enable --now qemu-guest-agent docker
+  - cp /srv/guacamole/certs/lactofarm-ca.pem /usr/local/share/ca-certificates/lactofarm-ca.crt && update-ca-certificates
+  - mkdir -p /srv/guacamole/init /srv/guacamole/postgres
+  - test -s /srv/guacamole/certs/bastion.crt || openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj "/CN=bastion.lactofarm.local" -addext "subjectAltName=DNS:bastion.lactofarm.local,DNS:bastion01.lactofarm.local,IP:10.10.30.10" -keyout /srv/guacamole/certs/bastion.key -out /srv/guacamole/certs/bastion.crt
+  - chmod 600 /srv/guacamole/certs/bastion.key
+  - docker run --rm --user 0 --entrypoint keytool -v /srv/guacamole/certs:/certs guacamole/guacamole:1.6.0 -importcert -noprompt -alias lactofarm-ca -file /certs/lactofarm-ca.pem -keystore /certs/truststore.p12 -storetype PKCS12 -storepass changeit
+  - chmod 644 /srv/guacamole/certs/truststore.p12
+  - docker run --rm guacamole/guacamole:1.6.0 /opt/guacamole/bin/initdb.sh --postgresql > /srv/guacamole/init/initdb.sql
+  - docker compose -f /srv/guacamole/docker-compose.yml --project-directory /srv/guacamole up -d

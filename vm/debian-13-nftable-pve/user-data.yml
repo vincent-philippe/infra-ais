@@ -1,4 +1,6 @@
 #cloud-config
+hostname: fw-itot01
+fqdn: fw-itot01.lactofarm.local
 users:
   - name: admin
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -16,10 +18,40 @@ chpasswd:
 package_update: true
 packages:
   - nftables
+  - chrony
+  - rsyslog
+  - qemu-guest-agent
 write_files:
   - path: /etc/nftables.conf
     permissions: '0644'
-    encoding: b64
     owner: root:root
+    encoding: b64
+    content: ${FW_ITOT01_NFTABLE_CONF}
+    defer: true
+  - path: /etc/sysctl.d/90-routage.conf
+    permissions: '0644'
     content: |
-      ${FW_ITOT01_NFTABLE_CONF}
+      net.ipv4.ip_forward = 1
+      net.ipv6.conf.all.disable_ipv6 = 1
+  - path: /etc/chrony/chrony.conf
+    permissions: '0644'
+    defer: true
+    content: |
+      server 10.10.10.10 iburst
+      server 10.10.12.11 iburst
+      allow 10.20.20.0/24
+      allow 10.20.30.0/24
+      driftfile /var/lib/chrony/chrony.drift
+      makestep 1.0 3
+      rtcsync
+  - path: /etc/rsyslog.d/90-siem01.conf
+    permissions: '0644'
+    defer: true
+    content: |
+      kern.* @10.10.40.10:514
+runcmd:
+  - sysctl --system
+  - nft -c -f /etc/nftables.conf
+  - systemctl enable --now nftables
+  - systemctl restart chrony rsyslog
+  - systemctl enable --now qemu-guest-agent

@@ -1,0 +1,28 @@
+version: 2
+ethernets:
+  transit:
+    match:
+      macaddress: "bc:24:11:31:10:99"
+    set-name: transit
+    addresses: [10.99.0.2/30]
+    routes:
+      - to: default
+        via: 10.99.0.1
+    nameservers:
+      search: [lactofarm.local]
+      addresses: [10.10.10.10, 10.10.12.11]
+  dmz_indus:
+    match:
+      macaddress: "bc:24:11:31:11:50"
+    set-name: dmz_indus
+    addresses: [10.20.50.1/24]
+  sup_ot:
+    match:
+      macaddress: "bc:24:11:31:11:20"
+    set-name: sup_ot
+    addresses: [10.20.20.1/24]
+  controle:
+    match:
+      macaddress: "bc:24:11:31:11:30"
+    set-name: controle
+    addresses: [10.20.30.1/24]
